@@ -19,6 +19,10 @@
         <div class="hero-actions">
             <a href="{{ url_for('register') }}" class="btn-primary">Start tracking free</a>
             <a href="{{ url_for('login') }}" class="btn-ghost">Sign in</a>
+            <button type="button" class="btn-play" data-open-video aria-haspopup="dialog">
+                <span class="btn-play-icon" aria-hidden="true">▶</span>
+                See how it works
+            </button>
         </div>
     </div>
     <div class="hero-visual">
@@ -89,4 +93,74 @@
     </div>
 </section>
 
+<div class="video-modal" id="video-modal" role="dialog" aria-modal="true"
+     aria-labelledby="video-modal-title" hidden>
+    <div class="video-modal-dialog">
+        <div class="video-modal-header">
+            <h2 class="video-modal-title" id="video-modal-title">See how Spendly works</h2>
+            <button type="button" class="video-modal-close" aria-label="Close video">&times;</button>
+        </div>
+        {# Placeholder video: replace data-video-src with the real YouTube embed URL. #}
+        <div class="video-modal-frame"
+             data-video-src="https://www.youtube-nocookie.com/embed/jNQXAC9IVRw"></div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+    var modal = document.getElementById('video-modal');
+    var openButton = document.querySelector('[data-open-video]');
+    if (!modal || !openButton) return;
+
+    var closeButton = modal.querySelector('.video-modal-close');
+    var frameHolder = modal.querySelector('.video-modal-frame');
+    var lastFocused = null;
+
+    function openModal() {
+        // The player is created on open and destroyed on close, so YouTube
+        // only loads when asked and the video can never keep playing hidden.
+        var url = new URL(frameHolder.dataset.videoSrc);
+        url.searchParams.set('autoplay', '1');
+        url.searchParams.set('rel', '0');
+
+        var iframe = document.createElement('iframe');
+        iframe.src = url.toString();
+        iframe.title = 'How Spendly works';
+        iframe.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+        iframe.allowFullscreen = true;
+        // YouTube refuses to play embeds that send no referrer (error 153).
+        iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+        frameHolder.appendChild(iframe);
+
+        lastFocused = document.activeElement;
+        modal.hidden = false;
+        document.body.classList.add('modal-open');
+        closeButton.focus();
+        document.addEventListener('keydown', onKeydown);
+    }
+
+    function closeModal() {
+        frameHolder.innerHTML = '';
+        modal.hidden = true;
+        document.body.classList.remove('modal-open');
+        document.removeEventListener('keydown', onKeydown);
+        if (lastFocused) lastFocused.focus();
+    }
+
+    function onKeydown(event) {
+        if (event.key === 'Escape') closeModal();
+    }
+
+    openButton.addEventListener('click', openModal);
+    closeButton.addEventListener('click', closeModal);
+
+    // A click on the dark backdrop (not inside the dialog) closes the modal.
+    modal.addEventListener('click', function (event) {
+        if (event.target === modal) closeModal();
+    });
+})();
+</script>
 {% endblock %}
